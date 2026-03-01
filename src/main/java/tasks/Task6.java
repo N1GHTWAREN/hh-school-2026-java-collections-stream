@@ -3,7 +3,6 @@ package tasks;
 import common.Area;
 import common.Person;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -20,7 +19,15 @@ public class Task6 {
   public static Set<String> getPersonDescriptions(Collection<Person> persons,
                                                   Map<Integer, Set<Integer>> personAreaIds,
                                                   Collection<Area> areas) {
-    Map<Integer, String> idArea = areas.stream().collect(Collectors.toMap(Area :: getId, Area :: getName));
-    return persons.stream().flatMap(x -> personAreaIds.get(x.id()).stream().map(y -> String.format("%s - %s", x.firstName(), idArea.get(y)))).collect(Collectors.toSet());
+    Map<Integer, String> idArea = areas.stream()
+            .collect(Collectors
+                    .toMap(Area::getId, Area::getName));
+    return persons.stream()
+            .flatMap(person -> personAreaIds
+                    .get(person.id()).stream()
+                    .map(areaId -> String
+                            .format("%s - %s", person.firstName(), idArea.get(areaId))
+                    )
+            ).collect(Collectors.toSet());
   }
 }

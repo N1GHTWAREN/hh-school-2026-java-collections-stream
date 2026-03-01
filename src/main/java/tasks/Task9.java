@@ -1,14 +1,8 @@
 package tasks;
 
 import common.Person;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -26,10 +20,11 @@ public class Task9 {
   // Костыль, эластик всегда выдает в топе "фальшивую персону".
   // Конвертируем начиная со второй
   public List<String> getNames(List<Person> persons) {
-    if (persons.isEmpty()) { // вместо проверки на размер списка легче использовать isEmpty()
-      return Collections.emptyList();
-    }
-    return persons.stream().skip(1).map(Person::firstName).collect(Collectors.toList()); // вместо удаления первого элемента просто пропускаем его в stream
+    return persons.stream()
+            .skip(1)
+            .map(Person::firstName)
+            .collect(Collectors.toList()); /* проверка на пустоту списка не целесообразна, вместо удаления первого
+            элемента просто пропускаем его в stream */
   }
 
   // Зачем-то нужны различные имена этих же персон (без учета фальшивой разумеется)
@@ -40,40 +35,29 @@ public class Task9 {
 
   // Тут фронтовая логика, делаем за них работу - склеиваем ФИО
   public String convertPersonToString(Person person) {
-    String result = "";
-    if (person.secondName() != null) {
-      result += person.secondName();
-    }
-
-    if (person.firstName() != null) {
-      result += " " + person.firstName();
-    }
-
-    if (person.middleName() != null) {
-      result += " " + person.middleName(); // здесь должен по логике быть middleName
-    }
-    return result.strip(); // добавил strip поскольку какая-либо из переменных может быть null и появится лишний пробел
+    return Stream.of(person.secondName(), person.firstName(), person.middleName())
+            .filter(Objects::nonNull)
+            .map(String::strip)
+            .collect(Collectors.joining(" ")); /* сделал через stream, отфильтровал от null, удалил лишние
+            пробелы, склеил через пробел */
   }
 
   // словарь id персоны -> ее имя
   public Map<Integer, String> getPersonNames(Collection<Person> persons) {
-    Map<Integer, String> map = new HashMap<>(persons.size()); /* изменил создание HashMap, поскольку создавать массив
-    с размером 1 не логично */
-    for (Person person : persons) {
-      map.put(person.id(), convertPersonToString(person)); /* проверка на наличие ключа лишняя, java сама проверяет
-      наличие и создает новый, а по логике каждому id соответствует только один person */
-    }
-    return map;
+    return persons.stream()
+            .collect(Collectors
+                    .toMap(Person::id, this::convertPersonToString, (old, copy) -> old)
+            ); // сделал через stream, при одинаковых персонах выбирается первая
   }
 
   // есть ли совпадающие в двух коллекциях персоны?
   public boolean hasSamePersons(Collection<Person> persons1, Collection<Person> persons2) {
-    boolean has = false;
     for (Person person1 : persons1) {
-      if (persons2.contains(person1)) {has = true; break;} /* убрал двойной обход и поставил break, чтобы сократить
-      время поиска совпадения */
+      if (persons2.contains(person1)) {return true;} /* сделал проверку через contains и сразу return true, чтобы сократить
+      время поиска совпадения с O(n*m) до O(1) в лучшем случае, когда совпадение в начале, и O(n*m) в худшем, повлиял
+      ранний выход из алгоритма при нахождении совпадения*/
     }
-    return has;
+    return false;
   }
 
   // Посчитать число четных чисел
@@ -88,6 +72,7 @@ public class Task9 {
     List<Integer> snapshot = new ArrayList<>(integers);
     Collections.shuffle(integers);
     Set<Integer> set = new HashSet<>(integers);
-    assert snapshot.toString().equals(set.toString()); // toString() не сортирует HashSet, поэтому assert не всегда верен
+    assert snapshot.toString().equals(set.toString()); /* toString() не сортирует HashSet, но для int с последовательными
+    значениями хеш равен значению, и при стандартной реализации HashMap элементы раскладываются по бакетам в возрастающем порядке */
   }
 }

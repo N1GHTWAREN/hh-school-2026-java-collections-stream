@@ -23,7 +23,12 @@ public class Task1 {
 
   public List<Person> findOrderedPersons(List<Integer> personIds) {
     Set<Person> persons = personService.findPersons(personIds);
-    Map<Integer, Person> idPerson = persons.stream().collect(Collectors.toMap(Person :: id, x -> x));
-    return personIds.stream().map(idPerson :: get).toList(); // асимптотика работы - O(n)
+    Map<Integer, Person> idPerson = persons.stream()
+            .collect(Collectors
+                    .toMap(Person::id, person -> person)
+            );
+    return personIds.stream()
+            .map(idPerson::get)
+            .toList(); // асимптотика работы - O(n)
   }
 }
