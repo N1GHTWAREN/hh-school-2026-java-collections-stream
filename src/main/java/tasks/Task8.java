@@ -27,13 +27,15 @@ public class Task8 {
             .map(Person::id)
             .collect(Collectors.toSet())
     );
-    return persons.stream()
-            .map(person -> new PersonWithResumes(person, resumes.stream()
-                    .collect(Collectors.groupingBy(
+    var personResumes = resumes.stream()
+            .collect(Collectors.groupingBy(
                             Resume::personId,
                             Collectors.toSet()
-                            )
-                    ).getOrDefault(person.id(), Set.of())
+                    )
+            );
+    return persons.stream()
+            .map(person -> new PersonWithResumes(person,
+                    personResumes.getOrDefault(person.id(), Set.of())
                     )
             ).collect(Collectors.toSet());
   }
