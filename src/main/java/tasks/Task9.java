@@ -1,14 +1,8 @@
 package tasks;
 
 import common.Person;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -21,69 +15,54 @@ P.P.S Здесь ваши правки необходимо прокоммент
  */
 public class Task9 {
 
-  private long count;
+  // поле не используется, поэтому оно не нужно
 
   // Костыль, эластик всегда выдает в топе "фальшивую персону".
   // Конвертируем начиная со второй
   public List<String> getNames(List<Person> persons) {
-    if (persons.size() == 0) {
-      return Collections.emptyList();
-    }
-    persons.remove(0);
-    return persons.stream().map(Person::firstName).collect(Collectors.toList());
+    return persons.stream()
+            .skip(1)
+            .map(Person::firstName)
+            .collect(Collectors.toList()); /* проверка на пустоту списка не целесообразна, вместо удаления первого
+            элемента просто пропускаем его в stream */
   }
 
   // Зачем-то нужны различные имена этих же персон (без учета фальшивой разумеется)
   public Set<String> getDifferentNames(List<Person> persons) {
-    return getNames(persons).stream().distinct().collect(Collectors.toSet());
+    return new HashSet<>(getNames(persons)); /* distinct лишний, так как имена будут и так различны из-за set,
+    также можно просто создать новый HashSet вместо использования stream, поскольку так будет быстрее */
   }
 
   // Тут фронтовая логика, делаем за них работу - склеиваем ФИО
   public String convertPersonToString(Person person) {
-    String result = "";
-    if (person.secondName() != null) {
-      result += person.secondName();
-    }
-
-    if (person.firstName() != null) {
-      result += " " + person.firstName();
-    }
-
-    if (person.secondName() != null) {
-      result += " " + person.secondName();
-    }
-    return result;
+    return Stream.of(person.secondName(), person.firstName(), person.middleName())
+            .filter(Objects::nonNull)
+            .map(String::strip)
+            .collect(Collectors.joining(" ")); /* сделал через stream, отфильтровал от null, удалил лишние
+            пробелы, склеил через пробел */
   }
 
   // словарь id персоны -> ее имя
   public Map<Integer, String> getPersonNames(Collection<Person> persons) {
-    Map<Integer, String> map = new HashMap<>(1);
-    for (Person person : persons) {
-      if (!map.containsKey(person.id())) {
-        map.put(person.id(), convertPersonToString(person));
-      }
-    }
-    return map;
+    return persons.stream()
+            .collect(Collectors
+                    .toMap(Person::id, this::convertPersonToString, (old, copy) -> old)
+            ); // сделал через stream, при одинаковых персонах выбирается первая
   }
 
   // есть ли совпадающие в двух коллекциях персоны?
   public boolean hasSamePersons(Collection<Person> persons1, Collection<Person> persons2) {
-    boolean has = false;
     for (Person person1 : persons1) {
-      for (Person person2 : persons2) {
-        if (person1.equals(person2)) {
-          has = true;
-        }
-      }
+      if (persons2.contains(person1)) {return true;} /* сделал проверку через contains и сразу return true, чтобы сократить
+      время поиска совпадения с O(n*m) до O(1) в лучшем случае, когда совпадение в начале, и O(n*m) в худшем, повлиял
+      ранний выход из алгоритма при нахождении совпадения*/
     }
-    return has;
+    return false;
   }
 
   // Посчитать число четных чисел
   public long countEven(Stream<Integer> numbers) {
-    count = 0;
-    numbers.filter(num -> num % 2 == 0).forEach(num -> count++);
-    return count;
+    return numbers.filter(num -> num % 2 == 0).count(); // убрал использование переменной, поскольку здесь это лишнее
   }
 
   // Загадка - объясните почему assert тут всегда верен
@@ -93,6 +72,10 @@ public class Task9 {
     List<Integer> snapshot = new ArrayList<>(integers);
     Collections.shuffle(integers);
     Set<Integer> set = new HashSet<>(integers);
-    assert snapshot.toString().equals(set.toString());
+    assert snapshot.toString().equals(set.toString()); /* toString() не сортирует HashSet. Для int хэш равен значению,
+    HashSet создает бакеты с хэшем, в данном случае хэши будут равны значениям, которые должны быть в бакетах, так как
+    значения - int, также размер сета будет 2^14 = 16384. Индекс каждого бакета считается как хэш & (размер сета - 1),
+    т.е хэш & 0011 1111 1111 1111 в данном случае, поэтому бакеты в данном HashSet будут отсортированы по возрастанию
+    от 1 до 10000, и в каждом бакете будет соответственное значение без коллизий*/
   }
 }
